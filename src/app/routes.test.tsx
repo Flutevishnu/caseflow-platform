@@ -2,10 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
-import { setupMockApi } from "@/mocks/setupMockApi";
 import { routes } from "./routes";
-
-setupMockApi();
 
 function renderAt(path: string) {
     const router = createMemoryRouter(routes, { initialEntries: [path] });

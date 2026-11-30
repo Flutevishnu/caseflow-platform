@@ -4,10 +4,7 @@ import { http, HttpResponse } from "msw/http";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { server } from "@/mocks/node";
-import { setupMockApi } from "@/mocks/setupMockApi";
 import { CaseListPage } from "./CaseListPage";
-
-setupMockApi();
 
 function renderList(path = "/cases") {
     const router = createMemoryRouter([{ path: "/cases", Component: CaseListPage }], { initialEntries: [path] });

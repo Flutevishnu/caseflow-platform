@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { server } from "./node";
+import { describe, expect, it } from "vitest";
 
 const BASE = "http://localhost/api";
 
@@ -18,10 +17,6 @@ const validNewCase = {
     category: "bug",
     customer_id: "cust-7",
 };
-
-beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
-afterEach(() => fetch(`${BASE}/test/reset`, { method: "POST" }));
-afterAll(() => server.close());
 
 describe("GET /api/cases", () => {
     it("returns the first page of 1000 seeded cases, newest first", async () => {
