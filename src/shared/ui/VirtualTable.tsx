@@ -29,6 +29,7 @@ export function VirtualTable<T>({
     rowHeight = 48,
 }: VirtualTableProps<T>) {
     const scrollRef = useRef<HTMLDivElement>(null);
+    // eslint-disable-next-line react-hooks/incompatible-library -- accepted: React Compiler skips this component
     const virtualizer = useVirtualizer({
         count: rows.length,
         getScrollElement: () => scrollRef.current,
