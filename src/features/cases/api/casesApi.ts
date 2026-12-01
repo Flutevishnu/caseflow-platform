@@ -28,13 +28,32 @@ export type CaseListResult = {
     total: number;
 };
 
+export class ApiError extends Error {
+    fields: Record<string, string>;
+
+    constructor(message: string, fields: Record<string, string> = {}) {
+        super(message);
+        this.fields = fields;
+    }
+}
+
 async function readError(response: Response) {
     try {
         const body = await response.json();
-        return body?.error?.message ?? `Request failed with status ${response.status}`;
+        return new ApiError(body?.error?.message ?? `Request failed with status ${response.status}`, body?.error?.fields);
     } catch {
-        return `Request failed with status ${response.status}`;
+        return new ApiError(`Request failed with status ${response.status}`);
     }
+}
+
+function mockQuery() {
+    const page = new URLSearchParams(window.location.search);
+    const query = new URLSearchParams();
+    for (const key of ["mock_fail", "mock_delay"]) {
+        const value = page.get(key);
+        if (value) query.set(key, value);
+    }
+    return query.size ? `?${query}` : "";
 }
 
 export async function fetchCases(params: CaseListParams, signal?: AbortSignal): Promise<CaseListResult> {
@@ -50,7 +69,7 @@ export async function fetchCases(params: CaseListParams, signal?: AbortSignal): 
     if (params.mockDelay) query.set("mock_delay", String(params.mockDelay));
 
     const response = await fetch(`/api/cases?${query}`, { signal });
-    if (!response.ok) throw new Error(await readError(response));
+    if (!response.ok) throw await readError(response);
 
     const body = listResponseSchema.parse(await response.json());
     return {
@@ -69,8 +88,42 @@ function toCase(body: unknown): Case {
 
 export async function fetchCase(id: string, signal?: AbortSignal): Promise<Case> {
     const response = await fetch(`/api/cases/${encodeURIComponent(id)}`, { signal });
-    if (!response.ok) throw new Error(await readError(response));
+    if (!response.ok) throw await readError(response);
     return toCase(await response.json());
+}
+
+export type CaseChanges = Partial<Pick<Case, "title" | "description" | "priority" | "category" | "status">>;
+
+export async function updateCase(id: string, changes: CaseChanges): Promise<Case> {
+    const response = await fetch(`/api/cases/${encodeURIComponent(id)}${mockQuery()}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(changes),
+    });
+    if (!response.ok) throw await readError(response);
+    return toCase(await response.json());
+}
+
+export type NewCase = Pick<Case, "title" | "description" | "priority" | "category"> & { customerId: string };
+
+export async function createCase({ customerId, ...rest }: NewCase): Promise<Case> {
+    const response = await fetch(`/api/cases${mockQuery()}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...rest, customer_id: customerId }),
+    });
+    if (!response.ok) throw await readError(response);
+    return toCase(await response.json());
+}
+
+const customersSchema = z.array(z.object({ id: z.string(), name: z.string(), email: z.string() }));
+
+export type Customer = z.infer<typeof customersSchema>[number];
+
+export async function fetchCustomers(signal?: AbortSignal): Promise<Customer[]> {
+    const response = await fetch("/api/customers", { signal });
+    if (!response.ok) throw await readError(response);
+    return customersSchema.parse(await response.json());
 }
 
 async function sendEscalation(method: "POST" | "DELETE", id: string, reason: string, userId: string): Promise<Case> {
@@ -79,7 +132,7 @@ async function sendEscalation(method: "POST" | "DELETE", id: string, reason: str
         headers: { "content-type": "application/json", "x-user-id": userId },
         body: JSON.stringify({ reason }),
     });
-    if (!response.ok) throw new Error(await readError(response));
+    if (!response.ok) throw await readError(response);
     return toCase(await response.json());
 }
 

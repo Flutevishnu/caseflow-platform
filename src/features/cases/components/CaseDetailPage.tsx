@@ -2,10 +2,14 @@ import { Alert, Badge, Button } from "innovations-ui-kit";
 import { useParams } from "react-router";
 import { USERS, useCurrentUser } from "@/shared/auth/currentUser";
 import { Skeleton } from "@/shared/ui/Skeleton";
+import { ApiError } from "../api/casesApi";
 import { useCase } from "../hooks/useCase";
 import { useCaseEscalation } from "../hooks/useCaseEscalation";
+import { useUpdateCase } from "../hooks/useUpdateCase";
 import { can } from "../model/permissions";
+import { availableTransitions } from "../model/transitions";
 import { CaseFlags } from "./CaseFlags";
+import { CaseForm } from "./CaseForm";
 import { ReasonForm } from "./ReasonForm";
 
 export function CaseDetailPage() {
@@ -13,6 +17,7 @@ export function CaseDetailPage() {
     const { user } = useCurrentUser();
     const { data: current, error, loading, retry } = useCase(id);
     const { escalate, deEscalate } = useCaseEscalation(id);
+    const update = useUpdateCase(id);
 
     if (error) {
         return (
@@ -42,6 +47,33 @@ export function CaseDetailPage() {
             <h1>Case {current.reference}</h1>
             <p>{current.title}</p>
             <Badge>{current.status.replace(/_/g, " ")}</Badge> <CaseFlags current={current} />
+
+            {update.error && <Alert tone="danger" title="Could not update the case">{update.error.message}</Alert>}
+
+            {availableTransitions(user, current).map((transition) => (
+                <Button key={transition.status} onClick={() => update.mutate({ status: transition.status })}>
+                    {transition.label}
+                </Button>
+            ))}
+
+            {can(user, "edit", current) && (
+                <CaseForm
+                    key={current.id}
+                    initial={{
+                        title: current.title,
+                        description: current.description,
+                        priority: current.priority,
+                        category: current.category,
+                        customerId: "",
+                    }}
+                    submitLabel="Save changes"
+                    pending={update.isPending}
+                    fieldErrors={update.error instanceof ApiError ? update.error.fields : {}}
+                    onSubmit={({ title, description, priority, category }) =>
+                        update.mutate({ title, description, priority, category })
+                    }
+                />
+            )}
 
             {current.escalation && (
                 <Alert tone="warning">

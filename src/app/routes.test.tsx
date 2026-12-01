@@ -27,7 +27,7 @@ describe("routes", () => {
 
     it("renders the new case page at /cases/new", async () => {
         renderAt("/cases/new");
-        expect(await screen.findByRole("heading", { name: "New Case Page" })).toBeTruthy();
+        expect(await screen.findByRole("heading", { name: "New case" })).toBeTruthy();
     });
 
     it("renders the detail page at /cases/:id", async () => {

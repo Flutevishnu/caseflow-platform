@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw/http";
+import { delay } from "msw/utils/delay";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
+import { server } from "@/mocks/node";
 import { createQueryClient } from "@/shared/api/queryClient";
 import { CurrentUserContext, userForRole } from "@/shared/auth/currentUser";
 import type { Role } from "@/shared/auth/currentUser";
@@ -100,5 +103,64 @@ describe("CaseDetailPage escalation", () => {
         renderDetail(closed.id, "admin");
         await loaded();
         expect(button("Escalate")).toBeNull();
+    });
+});
+
+describe("CaseDetailPage status and edit", () => {
+    it("changes the status and keeps it on the server", async () => {
+        const id = await createCase();
+        renderDetail(id, "agent");
+        await loaded();
+
+        fireEvent.click(screen.getByRole("button", { name: "Mark in progress" }));
+
+        expect(await screen.findByText("in progress")).toBeTruthy();
+        await waitFor(async () => {
+            expect((await (await fetch(`${API}/cases/${id}`)).json()).status).toBe("in_progress");
+        });
+    });
+
+    it("shows the new status at once and rolls it back when the server fails", async () => {
+        server.use(
+            http.patch("*/api/cases/:id", async () => {
+                await delay(300);
+                return HttpResponse.json({ error: { code: "internal_error", message: "Boom" } }, { status: 500 });
+            }),
+        );
+        renderDetail(await createCase(), "agent");
+        await loaded();
+
+        fireEvent.click(screen.getByRole("button", { name: "Mark in progress" }));
+
+        expect(await screen.findByText("in progress")).toBeTruthy();
+        expect(await screen.findByText("Could not update the case")).toBeTruthy();
+        expect(screen.queryByText("in progress")).toBeNull();
+        expect(screen.getByText("new")).toBeTruthy();
+    });
+
+    it("shows the server's field errors when saving an invalid edit", async () => {
+        renderDetail(await createCase(), "agent");
+        await loaded();
+
+        type("Title", "Hi");
+        fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+        expect(await screen.findByText("Enter at least 5 characters")).toBeTruthy();
+    });
+
+    it("offers Close and Reopen on a resolved case only to an admin", async () => {
+        const resolved = (await (await fetch(`${API}/cases?status=resolved&page_size=1`)).json()).items[0];
+
+        renderDetail(resolved.id, "admin");
+        await loaded();
+        expect(button("Close case")).not.toBeNull();
+        expect(button("Reopen case")).not.toBeNull();
+    });
+
+    it("does not offer status changes or editing to a viewer", async () => {
+        renderDetail(await createCase(), "viewer");
+        await loaded();
+        expect(button("Mark in progress")).toBeNull();
+        expect(button("Save changes")).toBeNull();
     });
 });
