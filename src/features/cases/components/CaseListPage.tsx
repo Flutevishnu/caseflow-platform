@@ -1,5 +1,6 @@
-import { Alert, Badge, Pagination, Select, Table, TextField } from "innovations-ui-kit";
+import { Alert, Badge, Pagination, Select, TextField } from "innovations-ui-kit";
 import type { BadgeTone, SortState, TableColumn } from "innovations-ui-kit";
+import { VirtualTable } from "@/shared/ui/VirtualTable";
 import { useCaseFilters } from "../hooks/useCaseFilters";
 import { useCases } from "../hooks/useCases";
 import type { Case } from "../model/case";
@@ -50,9 +51,9 @@ const columns: TableColumn<Case>[] = [
 ];
 
 export function CaseListPage() {
-    const { q, status, priority, sort, page, update } = useCaseFilters();
+    const { q, status, priority, sort, page, pageSize, update } = useCaseFilters();
 
-    const { data, error, loading } = useCases({ q, status, priority, sort, page });
+    const { data, error, loading } = useCases({ q, status, priority, sort, page, pageSize });
     const cases = data?.items ?? [];
     const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -89,7 +90,7 @@ export function CaseListPage() {
             {error && <Alert tone="danger" title="Could not load cases">{error}</Alert>}
             {loading && <p role="status">Loading cases...</p>}
 
-            <Table
+            <VirtualTable
                 caption="Cases"
                 columns={columns}
                 rows={cases}

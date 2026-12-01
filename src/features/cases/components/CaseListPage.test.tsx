@@ -12,21 +12,29 @@ function renderList(path = "/cases") {
     return router;
 }
 
+const rowCount = () => screen.getByRole("table").getAttribute("aria-rowcount");
+
 describe("CaseListPage", () => {
     it("shows the first page of cases from the API", async () => {
         renderList();
-        await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(21));
+        await waitFor(() => expect(rowCount()).toBe("21"));
+    });
+
+    it("only renders the visible rows when 1000 cases are loaded", async () => {
+        renderList("/cases?page_size=1000");
+        await waitFor(() => expect(rowCount()).toBe("1001"));
+        expect(screen.getAllByRole("row").length).toBeLessThan(50);
     });
 
     it("writes the search text to the URL and filters the rows", async () => {
         const router = renderList();
-        await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(21));
+        await waitFor(() => expect(rowCount()).toBe("21"));
 
         fireEvent.change(screen.getByLabelText("Search"), { target: { value: "CF-1042" } });
 
-        await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
+        await waitFor(() => expect(rowCount()).toBe("2"));
         expect(router.state.location.search).toBe("?q=CF-1042");
-        expect(screen.getByText("CF-1042")).toBeTruthy();
+        expect(await screen.findByText("CF-1042")).toBeTruthy();
     });
 
     it("shows an error alert when the API fails", async () => {
