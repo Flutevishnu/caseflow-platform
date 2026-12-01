@@ -12,6 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-query-devtools": "^5.108.4",
     "@tanstack/react-virtual": "^3.14.30",
     "innovations-ui-kit": "file:innovations-ui-kit-1.0.0.tgz",
     "react": "^19.3.1",

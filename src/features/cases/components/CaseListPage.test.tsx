@@ -1,14 +1,20 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it } from "vitest";
 import { server } from "@/mocks/node";
+import { createQueryClient } from "@/shared/api/queryClient";
 import { CaseListPage } from "./CaseListPage";
 
 function renderList(path = "/cases") {
     const router = createMemoryRouter([{ path: "/cases", Component: CaseListPage }], { initialEntries: [path] });
-    render(<RouterProvider router={router} />);
+    render(
+        <QueryClientProvider client={createQueryClient()}>
+            <RouterProvider router={router} />
+        </QueryClientProvider>,
+    );
     return router;
 }
 
