@@ -16,6 +16,8 @@ export type CaseListParams = {
     sort: string;
     page: number;
     pageSize?: number;
+    mockFail? : number;
+    mockDelay? : number;
 };
 
 export type CaseListResult = {
@@ -42,6 +44,8 @@ export async function fetchCases(params: CaseListParams, signal?: AbortSignal): 
     query.set("sort", params.sort);
     query.set("page", String(params.page));
     query.set("page_size", String(params.pageSize ?? 20));
+    if (params.mockFail) query.set("mock_fail", String(params.mockFail));
+    if (params.mockDelay) query.set("mock_delay", String(params.mockDelay));
 
     const response = await fetch(`/api/cases?${query}`, { signal });
     if (!response.ok) throw new Error(await readError(response));

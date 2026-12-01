@@ -37,14 +37,22 @@ describe("CaseListPage", () => {
         expect(await screen.findByText("CF-1042")).toBeTruthy();
     });
 
-    it("shows an error alert when the API fails", async () => {
+    it("shows an error with a Retry button and recovers when retried", async () => {
         server.use(
             http.get("*/api/cases", () =>
-                HttpResponse.json({ error: { code: "internal_error", message: "Boom" } }, { status: 500 }),
+                HttpResponse.json(
+                    { error: { code: "internal_error", message: "Boom" } }, 
+                    { status: 500 }
+                ),
+                {once: true}
             ),
         );
         renderList();
         expect(await screen.findByText("Could not load cases")).toBeTruthy();
         expect(screen.getByText("Boom")).toBeTruthy();
+        expect(await screen.findByText("Retry")).toBeTruthy();
+        fireEvent.click(screen.getByText("Retry"));
+        await waitFor(() => expect(rowCount()).toBe("21"));
     });
+
 });

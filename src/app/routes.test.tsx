@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { Layout } from "./layout";
+import { RouteErrorBoundary } from "./RouteErrorBoundary";
 import { routes } from "./routes";
 
 function renderAt(path: string) {
@@ -31,5 +33,29 @@ describe("routes", () => {
         renderAt("/does-not-exist");
         expect(await screen.findByRole("heading", { name: "Page Not found" })).toBeTruthy();
         expect(screen.getByRole("link", { name: "Return to cases" }).getAttribute("href")).toBe("/cases");
+    });
+
+    it("shows the error fallback inside the layout when a page crashes", async () => {
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        function BrokenPage(): never {
+            throw new Error("Boom");
+        }
+        const router = createMemoryRouter(
+            [
+                {
+                    path: "/",
+                    Component: Layout,
+                    children: [
+                        { ErrorBoundary: RouteErrorBoundary, children: [{ path: "broken", Component: BrokenPage }] },
+                    ],
+                },
+            ],
+            { initialEntries: ["/broken"] },
+        );
+        render(<RouterProvider router={router} />);
+
+        expect(await screen.findByText(/Boom/)).toBeTruthy();
+        expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
+        consoleError.mockRestore();
     });
 });

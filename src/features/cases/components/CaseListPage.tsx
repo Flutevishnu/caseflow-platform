@@ -1,6 +1,7 @@
-import { Alert, Badge, Pagination, Select, TextField } from "innovations-ui-kit";
+import { Alert, Badge, Button, Pagination, Select, TextField } from "innovations-ui-kit";
 import type { BadgeTone, SortState, TableColumn } from "innovations-ui-kit";
 import { VirtualTable } from "@/shared/ui/VirtualTable";
+import { CaseListSkeleton } from "./CaseListSkeleton";
 import { useCaseFilters } from "../hooks/useCaseFilters";
 import { useCases } from "../hooks/useCases";
 import type { Case } from "../model/case";
@@ -51,9 +52,9 @@ const columns: TableColumn<Case>[] = [
 ];
 
 export function CaseListPage() {
-    const { q, status, priority, sort, page, pageSize, update } = useCaseFilters();
+    const { q, status, priority, sort, page, pageSize, mockFail, mockDelay, update } = useCaseFilters();
 
-    const { data, error, loading } = useCases({ q, status, priority, sort, page, pageSize });
+    const { data, error, loading, retry } = useCases({ q, status, priority, sort, page, pageSize, mockFail, mockDelay });
     const cases = data?.items ?? [];
     const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -64,50 +65,66 @@ export function CaseListPage() {
 
     return (
         <>
-            <h1>Cases</h1>
+            {error && (
+                <>
+                    <Alert tone="danger" title="Could not load cases">{error}</Alert>
+                    <Button onClick={retry}>Retry</Button>
+                </>
+            )}
+            {!error && 
+            <>
+                <h1>Cases</h1>
 
-            <form role="search" aria-label="Filter cases" onSubmit={(e) => e.preventDefault()}>
-                <TextField
-                    label="Search"
-                    type="search"
-                    value={q}
-                    onChange={(e) => update({ q: e.target.value }, { replace: true })}
-                />
-                <Select
-                    label="Status"
-                    options={toOptions(STATUS)}
-                    value={status}
-                    onChange={(e) => update({ status: e.target.value })}
-                />
-                <Select
-                    label="Priority"
-                    options={toOptions(PRIORITY)}
-                    value={priority}
-                    onChange={(e) => update({ priority: e.target.value })}
-                />
-            </form>
+                <form role="search" aria-label="Filter cases" onSubmit={(e) => e.preventDefault()}>
+                    <TextField
+                        label="Search"
+                        type="search"
+                        value={q}
+                        onChange={(e) => update({ q: e.target.value }, { replace: true })}
+                    />
+                    <Select
+                        label="Status"
+                        options={toOptions(STATUS)}
+                        value={status}
+                        onChange={(e) => update({ status: e.target.value })}
+                    />
+                    <Select
+                        label="Priority"
+                        options={toOptions(PRIORITY)}
+                        value={priority}
+                        onChange={(e) => update({ priority: e.target.value })}
+                    />
+                </form>
 
-            {error && <Alert tone="danger" title="Could not load cases">{error}</Alert>}
-            {loading && <p role="status">Loading cases...</p>}
 
-            <VirtualTable
-                caption="Cases"
-                columns={columns}
-                rows={cases}
-                getRowId={(c) => c.id}
-                sort={sortState}
-                onSortChange={(next) =>
-                    update({ sort: next ? `${next.direction === "desc" ? "-" : ""}${next.key}` : "" })
-                }
-                emptyMessage="No cases match your filters."
-            />
 
-            <Pagination
-                page={page}
-                pageCount={pageCount}
-                onPageChange={(next) => update({ page: next === 1 ? "" : String(next) })}
-                aria-label="Case list pages"
-            />
+                {loading && !data ? (
+                    <CaseListSkeleton />
+                ) : (
+                    <>
+                        <VirtualTable
+                            caption="Cases"
+                            columns={columns}
+                            rows={cases}
+                            getRowId={(c) => c.id}
+                            sort={sortState}
+                            onSortChange={(next) =>
+                                update({ sort: next ? `${next.direction === "desc" ? "-" : ""}${next.key}` : "" })
+                            }
+                            emptyMessage="No cases match your filters."
+                        />
+
+                        <Pagination
+                            page={page}
+                            pageCount={pageCount}
+                            onPageChange={(next) => update({ page: next === 1 ? "" : String(next) })}
+                            aria-label="Case list pages"
+                        />
+                    </>
+                )}
+            </>
+            }
+            
         </>
     );
 }
