@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 const BASE = "http://localhost/api";
 
 const get = (path: string, init?: RequestInit) => fetch(`${BASE}${path}`, init);
-const send = (method: string, path: string, body: unknown) =>
+const send = (method: string, path: string, body: unknown, headers: Record<string, string> = {}) =>
     fetch(`${BASE}${path}`, {
         method,
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...headers },
         body: JSON.stringify(body),
     });
+
+type Item = { id: string; created_at: string; priority: string; escalation: unknown };
 
 const validNewCase = {
     title: "Printer on floor two is offline",
@@ -19,12 +21,20 @@ const validNewCase = {
 };
 
 describe("GET /api/cases", () => {
-    it("returns the first page of 1000 seeded cases, newest first", async () => {
+    it("returns the first page of 1000 seeded cases, escalated first and then newest first", async () => {
         const body = await (await get("/cases")).json();
         expect(body).toMatchObject({ page: 1, page_size: 20, total: 1000 });
         expect(body.items).toHaveLength(20);
-        const dates: string[] = body.items.map((item: { created_at: string }) => item.created_at);
-        expect(dates).toEqual([...dates].sort().reverse());
+
+        const items: Item[] = body.items;
+        const escalated = items.filter((item) => item.escalation);
+        const rest = items.filter((item) => !item.escalation);
+        expect(escalated.length).toBeGreaterThan(0);
+        expect(items).toEqual([...escalated, ...rest]);
+        for (const group of [escalated, rest]) {
+            const dates = group.map((item) => item.created_at);
+            expect(dates).toEqual([...dates].sort().reverse());
+        }
     });
 
     it("paginates and returns an empty page past the end", async () => {
@@ -53,7 +63,8 @@ describe("GET /api/cases", () => {
 
     it("sorts by priority ascending and rejects unknown sort fields", async () => {
         const body = await (await get("/cases?sort=priority&page_size=100")).json();
-        expect(body.items[0].priority).toBe("low");
+        const firstUnescalated = (body.items as Item[]).find((item) => !item.escalation);
+        expect(firstUnescalated?.priority).toBe("low");
         const bad = await get("/cases?sort=title");
         expect(bad.status).toBe(400);
         expect((await bad.json()).error.code).toBe("validation_failed");
@@ -93,6 +104,75 @@ describe("case detail, create and update", () => {
         const invalid = await send("PATCH", `/cases/${created.id}`, { status: "closed" });
         expect(invalid.status).toBe(409);
         expect((await invalid.json()).error.code).toBe("invalid_transition");
+    });
+});
+
+describe("escalation", () => {
+    const agent = { "x-user-id": "u-2" };
+    const reason = { reason: "Client threatening to churn" };
+
+    const createOpenCase = async () => (await (await send("POST", "/cases", validNewCase)).json()) as { id: string };
+    const escalate = (id: string, body: unknown = reason, headers = agent) =>
+        send("POST", `/cases/${id}/escalation`, body, headers);
+
+    it("escalates a case and records who and when", async () => {
+        const { id } = await createOpenCase();
+        const response = await escalate(id);
+        expect(response.status).toBe(200);
+        const body = await response.json();
+        expect(body.escalation).toMatchObject({ reason: reason.reason, escalated_by: "u-2" });
+        expect(body.escalation.escalated_at).toMatch(/Z$/);
+        expect((await (await get(`/cases/${id}`)).json()).escalation).not.toBeNull();
+    });
+
+    it.each([
+        ["too short", { reason: "short" }],
+        ["too long", { reason: "x".repeat(501) }],
+    ])("returns 400 validation_failed when the reason is %s", async (_name, body) => {
+        const { id } = await createOpenCase();
+        const response = await escalate(id, body);
+        expect(response.status).toBe(400);
+        const error = (await response.json()).error;
+        expect(error.code).toBe("validation_failed");
+        expect(error.fields.reason).toBeDefined();
+    });
+
+    it("returns 409 already_escalated when escalating twice", async () => {
+        const { id } = await createOpenCase();
+        await escalate(id);
+        const response = await escalate(id);
+        expect(response.status).toBe(409);
+        expect((await response.json()).error.code).toBe("already_escalated");
+    });
+
+    it("returns 409 invalid_state for a closed case", async () => {
+        const closed = (await (await get("/cases?status=closed&page_size=1")).json()).items[0];
+        const response = await escalate(closed.id);
+        expect(response.status).toBe(409);
+        expect((await response.json()).error.code).toBe("invalid_state");
+    });
+
+    it("de-escalates a case, or returns 409 not_escalated", async () => {
+        const { id } = await createOpenCase();
+        const notEscalated = await send("DELETE", `/cases/${id}/escalation`, reason);
+        expect(notEscalated.status).toBe(409);
+        expect((await notEscalated.json()).error.code).toBe("not_escalated");
+
+        await escalate(id);
+        const response = await send("DELETE", `/cases/${id}/escalation`, reason);
+        expect(response.status).toBe(200);
+        expect((await response.json()).escalation).toBeNull();
+    });
+
+    it("filters with escalated=true and puts escalated cases first", async () => {
+        const body = await (await get("/cases?escalated=true&page_size=100")).json();
+        expect(body.total).toBeGreaterThan(0);
+        for (const item of body.items) expect(item.escalation).not.toBeNull();
+
+        const { id } = await createOpenCase();
+        await escalate(id);
+        const sorted = await (await get("/cases?sort=reference&page_size=100")).json();
+        expect((sorted.items as Item[])[0].escalation).not.toBeNull();
     });
 });
 

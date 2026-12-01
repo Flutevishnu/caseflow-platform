@@ -1,6 +1,10 @@
-import { Alert, Badge, Button, Pagination, Select, TextField } from "innovations-ui-kit";
-import type { BadgeTone, SortState, TableColumn } from "innovations-ui-kit";
+import { Alert, Badge, Button, Checkbox, Pagination, Select, TextField } from "innovations-ui-kit";
+import type { BadgeTone, SortState } from "innovations-ui-kit";
+import { Link } from "react-router";
 import { VirtualTable } from "@/shared/ui/VirtualTable";
+import type { VirtualColumn } from "@/shared/ui/VirtualTable";
+import "./CaseListPage.css";
+import { CaseFlags } from "./CaseFlags";
 import { CaseListSkeleton } from "./CaseListSkeleton";
 import { useCaseFilters } from "../hooks/useCaseFilters";
 import { useCases } from "../hooks/useCases";
@@ -29,32 +33,44 @@ const PRIORITY_TONE: Record<Case["priority"], BadgeTone> = {
     urgent: "danger",
 };
 
-const columns: TableColumn<Case>[] = [
-    { key: "reference", header: "Reference", cell: (c) => c.reference, sortValue: (c) => c.reference },
+const columns: VirtualColumn<Case>[] = [
+    {
+        key: "reference",
+        header: "Reference",
+        width: "8rem",
+        cell: (c) => <Link className="case-link" to={`/cases/${c.id}`}>{c.reference}</Link>,
+        sortValue: (c) => c.reference,
+    },
     { key: "title", header: "Title", cell: (c) => c.title },
     {
         key: "status",
         header: "Status",
+        width: "13rem",
         cell: (c) => <Badge tone={STATUS_TONE[c.status]}>{humanize(c.status)}</Badge>,
     },
+    { key: "flags", header: "Flags", width: "13rem", cell: (c) => <CaseFlags current={c} /> },
     {
         key: "priority",
         header: "Priority",
+        width: "8rem",
         cell: (c) => <Badge tone={PRIORITY_TONE[c.priority]}>{c.priority}</Badge>,
         sortValue: (c) => PRIORITY.indexOf(c.priority),
     },
     {
         key: "created_at",
         header: "Created",
+        width: "8rem",
         cell: (c) => c.createdAt.toLocaleDateString(),
         sortValue: (c) => c.createdAt.getTime(),
     },
 ];
 
 export function CaseListPage() {
-    const { q, status, priority, sort, page, pageSize, mockFail, mockDelay, update } = useCaseFilters();
+    const { q, status, priority, sort, page, pageSize, escalated, mockFail, mockDelay, update } = useCaseFilters();
 
-    const { data, error, loading, retry } = useCases({ q, status, priority, sort, page, pageSize, mockFail, mockDelay });
+    const { data, error, loading, retry } = useCases({
+        q, status, priority, sort, page, pageSize, escalated, mockFail, mockDelay,
+    });
     const cases = data?.items ?? [];
     const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -93,6 +109,11 @@ export function CaseListPage() {
                         options={toOptions(PRIORITY)}
                         value={priority}
                         onChange={(e) => update({ priority: e.target.value })}
+                    />
+                    <Checkbox
+                        label="Escalated only"
+                        checked={escalated}
+                        onChange={(e) => update({ escalated: e.target.checked ? "true" : "" })}
                     />
                 </form>
 

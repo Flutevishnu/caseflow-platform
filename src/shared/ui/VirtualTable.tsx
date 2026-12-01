@@ -5,9 +5,11 @@ import { Button } from "innovations-ui-kit";
 import type { SortState, TableColumn } from "innovations-ui-kit";
 import "./VirtualTable.css";
 
+export type VirtualColumn<T> = TableColumn<T> & { width?: string };
+
 type VirtualTableProps<T> = {
     caption: string;
-    columns: TableColumn<T>[];
+    columns: VirtualColumn<T>[];
     rows: T[];
     getRowId: (row: T) => string;
     sort?: SortState | null;
@@ -36,7 +38,7 @@ export function VirtualTable<T>({
         estimateSize: () => rowHeight,
         overscan: 5,
     });
-    const grid = { gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` };
+    const grid = { gridTemplateColumns: columns.map((column) => column.width ?? "minmax(0, 1fr)").join(" ") };
 
     const toggleSort = (key: string) =>
         onSortChange?.({ key, direction: sort?.key === key && sort.direction === "asc" ? "desc" : "asc" });

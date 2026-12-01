@@ -15,6 +15,7 @@ export function useCaseFilters() {
     const sort = searchParams.get("sort") ?? "-created_at";
     const page = Math.max(1, Math.floor(Number(searchParams.get("page"))) || 1);
     const pageSize = Math.min(1000, Math.max(1, Math.floor(Number(searchParams.get('page_size'))) || 20));
+    const escalated = searchParams.get("escalated") === "true";
     const mockFail = Number(searchParams.get('mock_fail'));
     const mockDelay = Number(searchParams.get('mock_delay'));
 
@@ -33,5 +34,5 @@ export function useCaseFilters() {
         );
     }
 
-    return { q, status, priority, sort, page, pageSize, mockFail, mockDelay, update };
+    return { q, status, priority, sort, page, pageSize, escalated, mockFail, mockDelay, update };
 }

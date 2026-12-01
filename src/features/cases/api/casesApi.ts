@@ -16,6 +16,7 @@ export type CaseListParams = {
     sort: string;
     page: number;
     pageSize?: number;
+    escalated?: boolean;
     mockFail? : number;
     mockDelay? : number;
 };
@@ -44,6 +45,7 @@ export async function fetchCases(params: CaseListParams, signal?: AbortSignal): 
     query.set("sort", params.sort);
     query.set("page", String(params.page));
     query.set("page_size", String(params.pageSize ?? 20));
+    if (params.escalated) query.set("escalated", "true");
     if (params.mockFail) query.set("mock_fail", String(params.mockFail));
     if (params.mockDelay) query.set("mock_delay", String(params.mockDelay));
 
@@ -58,3 +60,31 @@ export async function fetchCases(params: CaseListParams, signal?: AbortSignal): 
         total: body.total,
     };
 }
+
+function toCase(body: unknown): Case {
+    const mapped = mapCaseDto(body);
+    if (!mapped) throw new Error("The server returned an invalid case");
+    return mapped;
+}
+
+export async function fetchCase(id: string, signal?: AbortSignal): Promise<Case> {
+    const response = await fetch(`/api/cases/${encodeURIComponent(id)}`, { signal });
+    if (!response.ok) throw new Error(await readError(response));
+    return toCase(await response.json());
+}
+
+async function sendEscalation(method: "POST" | "DELETE", id: string, reason: string, userId: string): Promise<Case> {
+    const response = await fetch(`/api/cases/${encodeURIComponent(id)}/escalation`, {
+        method,
+        headers: { "content-type": "application/json", "x-user-id": userId },
+        body: JSON.stringify({ reason }),
+    });
+    if (!response.ok) throw new Error(await readError(response));
+    return toCase(await response.json());
+}
+
+export const escalateCase = (id: string, reason: string, userId: string) =>
+    sendEscalation("POST", id, reason, userId);
+
+export const deEscalateCase = (id: string, reason: string, userId: string) =>
+    sendEscalation("DELETE", id, reason, userId);

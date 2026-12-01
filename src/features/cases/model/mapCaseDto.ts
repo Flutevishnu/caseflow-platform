@@ -18,7 +18,14 @@ export function mapCaseDto(input: unknown): Case| null {
             tags: [...parsedData.tags],
             createdAt: new Date(parsedData.created_at),
             updatedAt: new Date(parsedData.updated_at),
-            dueAt: parsedData.due_at ? new Date(parsedData.due_at) : null
+            dueAt: parsedData.due_at ? new Date(parsedData.due_at) : null,
+            escalation: parsedData.escalation
+                ? {
+                    reason: parsedData.escalation.reason,
+                    escalatedBy: parsedData.escalation.escalated_by,
+                    escalatedAt: new Date(parsedData.escalation.escalated_at),
+                }
+                : null
         }
     }
     else{

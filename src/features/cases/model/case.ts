@@ -5,6 +5,11 @@ interface Customer {
     name: string,
     email: string
 }
+interface Escalation {
+    reason: string,
+    escalatedBy: string,
+    escalatedAt: Date
+}
 export type Case = {
     id: string, 
     reference: string,
@@ -18,5 +23,6 @@ export type Case = {
     tags: string[],
     createdAt: Date,
     updatedAt: Date,
-    dueAt: Date | null
+    dueAt: Date | null,
+    escalation: Escalation | null
 }

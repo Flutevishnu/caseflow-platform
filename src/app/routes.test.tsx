@@ -32,7 +32,7 @@ describe("routes", () => {
 
     it("renders the detail page at /cases/:id", async () => {
         renderAt("/cases/c-0042");
-        expect(await screen.findByRole("heading", { name: "case Detail page" })).toBeTruthy();
+        expect(await screen.findByRole("heading", { name: "Case CF-1042" })).toBeTruthy();
     });
 
     it("shows the 404 page with a link back to /cases for unknown URLs", async () => {

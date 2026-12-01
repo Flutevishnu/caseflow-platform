@@ -1,26 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { userForRole } from "@/shared/auth/currentUser";
 import type { Role } from "@/shared/auth/currentUser";
-import { CATEGORY } from "./caseDto";
 import type { Case } from "./case";
+import { escalated, makeCase } from "./case.fixture";
 import { can } from "./permissions";
 import type { Action } from "./permissions";
 
-const caseWith = (status: Case["status"]): Case => ({
-    id: "c-0001",
-    reference: "CF-1001",
-    title: "Cannot export report",
-    description: "",
-    status,
-    priority: "medium",
-    category: CATEGORY[0],
-    customer: { id: "cu-1", name: "Acme", email: "ops@acme.example" },
-    assigneeId: null,
-    tags: [],
-    createdAt: new Date("2026-09-14T09:12:00Z"),
-    updatedAt: new Date("2026-09-14T09:12:00Z"),
-    dueAt: null,
-});
+const caseWith = (status: Case["status"]) => makeCase({ status });
 
 describe("can: role permissions", () => {
     it.each<[Role, Action, boolean]>([
@@ -56,5 +42,19 @@ describe("can: case status rules", () => {
         ["admin", "reopen", "new", false],
     ])("%s %s on a %s case -> %s", (role, action, status, expected) => {
         expect(can(userForRole(role), action, caseWith(status))).toBe(expected);
+    });
+});
+
+describe("can: escalation", () => {
+    it.each<[string, Role, Action, Partial<Case>, boolean]>([
+        ["an agent can escalate an open case", "agent", "escalate", { status: "new" }, true],
+        ["a viewer cannot escalate", "viewer", "escalate", { status: "new" }, false],
+        ["nobody can escalate a closed case", "admin", "escalate", { status: "closed" }, false],
+        ["an escalated case cannot be escalated again", "agent", "escalate", { escalation: escalated }, false],
+        ["an admin can de-escalate", "admin", "de_escalate", { escalation: escalated }, true],
+        ["an agent cannot de-escalate", "agent", "de_escalate", { escalation: escalated }, false],
+        ["a case that is not escalated cannot be de-escalated", "admin", "de_escalate", { escalation: null }, false],
+    ])("%s", (_name, role, action, overrides, expected) => {
+        expect(can(userForRole(role), action, makeCase(overrides))).toBe(expected);
     });
 });
