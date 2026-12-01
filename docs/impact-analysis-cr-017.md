@@ -15,7 +15,7 @@
 | Hooks (new) | `src/features/cases/hooks/useCase.ts` | `useQuery` for one case, keyed `["case", id]`, for the detail page |
 | Hooks (new) | `src/features/cases/hooks/useCaseEscalation.ts` | `useMutation` for escalate and de-escalate; on success invalidates the case keys |
 | UI | `src/features/cases/components/CaseListPage.tsx` | Escalated and Overdue badges, "Escalated only" filter |
-| UI | `src/features/cases/components/CaseDetailPage.tsx` | Escalate and de-escalate actions with a reason form (page is a placeholder today) |
+| UI | `src/features/cases/components/CaseDetailPage.tsx` | Escalate and de-escalate actions with a reason form |
 | Mock | `src/mocks/seed.ts` | Add `escalation: null` to seed cases; add a few escalated ones |
 | Mock | `src/mocks/db.ts` | No change expected (`replaceCase` already updates a case) |
 | Mock | `src/mocks/schemas.ts` | `escalated` in `listQuerySchema`; new reason schema (10 to 500 characters) |
@@ -31,15 +31,13 @@
   - Escalate and de-escalate mutations invalidate `["cases"]` (every list) and `["case", id]`.
 
 ## Tests affected
-- **New:** `isOverdue` (24-hour boundary, priority, status); `permissions.test.ts` (escalate and de-escalate by role and status); `handlers.test.ts` (both endpoints, every error code, `escalated=true`, sort order); `CaseListPage.test.tsx` (badges, filter in the URL); detail page tests (viewer sees no actions, reason validation).
+- **New:** `permissions.test.ts` (escalate and de-escalate by role and status); `handlers.test.ts` (both endpoints, every error code, `escalated=true`, sort order); `CaseListPage.test.tsx` (badges, filter in the URL); detail page tests (viewer sees no actions, reason validation).
 - **May change:** `mapCaseDto.test.ts` (new field), `handlers.test.ts` (list order and counts), `CaseListPage.test.tsx` (row counts if the seed changes).
 - **Test setup:** every test that renders a component using a query must wrap it in `QueryClientProvider` with `createQueryClient()` from `src/shared/api/queryClient.ts`, so each test gets a fresh cache (as `CaseListPage.test.tsx` and `routes.test.tsx` already do).
 
 ## Docs affected
 - `docs/user-stories.md` (new): escalation stories with Given/When/Then.
 - `docs/caseflow-brief.md`: API table gains the escalation endpoints and `escalated` param.
-- `docs/architecture.md`: only if the data flow description changes.
-- `docs/security.md`: note that role rules for escalation are enforced on the client only in the mock.
 - `docs/ai-usage.md`: log the AI use for this change.
 
 ## Risks

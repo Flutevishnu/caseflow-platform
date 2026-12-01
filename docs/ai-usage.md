@@ -12,6 +12,6 @@
 - `tsconfig` (`@` path alias)
 
 ### Day 10
-- Writing Documentation
-- plan for the priority escalation 
-- 
+- Writing documentation (security, performance, ADR 0002, technical debt)
+- Plan, impact analysis and user stories for the priority escalation
+- Unit and behaviour tests
