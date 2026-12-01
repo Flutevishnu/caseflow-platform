@@ -1,0 +1,10 @@
+.case-link,
+.case-link:visited {
+    color: var(--color-text-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.case-link:hover {
+    text-decoration: underline;
+}

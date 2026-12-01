@@ -46,7 +46,18 @@ export const updateCaseSchema = z
     )
     .partial();
 
-const commaList = <T extends string>(values: readonly [T, ...T[]], label: string) =>
+export const escalationBodySchema = z.object(
+    {
+        reason: z
+            .string({ error: "Enter a reason" })
+            .trim()
+            .min(10, "Enter at least 10 characters")
+            .max(500, "Enter at most 500 characters"),
+    },
+    bodyError,
+);
+
+const commaList =<T extends string>(values: readonly [T, ...T[]], label: string) =>
     z
         .string()
         .optional()
@@ -57,10 +68,11 @@ const isSortField = (value: string): value is SortField => (SORT_FIELDS as reado
 
 export const listQuerySchema = z.object({
     page: z.coerce.number().int().min(1).catch(1),
-    page_size: z.coerce.number().int().min(1).catch(20).transform((value) => Math.min(value, 100)),
+    page_size: z.coerce.number().int().min(1).catch(20).transform((value) => Math.min(value, 1000)),
     q: z.string().catch("").transform((value) => value.trim().toLowerCase()),
     status: commaList(STATUS, "status"),
     priority: commaList(PRIORITY, "priority"),
+    escalated: z.string().optional().transform((value) => value === "true"),
     sort: z
         .string()
         .default("-created_at")

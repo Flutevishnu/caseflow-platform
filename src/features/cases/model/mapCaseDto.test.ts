@@ -15,6 +15,7 @@ const validDto = {
     created_at: "2026-09-14T09:12:00Z",
     updated_at: "2026-09-14T09:12:00Z",
     due_at: null,
+    escalation: null,
 };
 
 describe("mapCaseDto", () => {
@@ -33,6 +34,19 @@ describe("mapCaseDto", () => {
             createdAt: new Date("2026-09-14T09:12:00Z"),
             updatedAt: new Date("2026-09-14T09:12:00Z"),
             dueAt: null,
+            escalation: null,
+        });
+    });
+
+    it("maps an escalation to camelCase with a Date", () => {
+        const result = mapCaseDto({
+            ...validDto,
+            escalation: { reason: "Client at risk", escalated_by: "u-2", escalated_at: "2026-10-01T14:03:00Z" },
+        });
+        expect(result?.escalation).toEqual({
+            reason: "Client at risk",
+            escalatedBy: "u-2",
+            escalatedAt: new Date("2026-10-01T14:03:00Z"),
         });
     });
 

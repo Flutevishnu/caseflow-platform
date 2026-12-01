@@ -3,7 +3,7 @@ import { delay } from "msw/utils/delay";
 import { PRIORITY } from "@/features/cases";
 import type { CaseDto } from "@/features/cases";
 import { addCase, findCase, getCases, replaceCase, resetDb } from "./db";
-import { createCaseSchema, listQuerySchema, toFields, updateCaseSchema } from "./schemas";
+import { createCaseSchema, escalationBodySchema, listQuerySchema, toFields, updateCaseSchema } from "./schemas";
 import { customers, toIso, users } from "./seed";
 
 const API = "*/api";
@@ -42,6 +42,11 @@ async function readJson(request: Request): Promise<unknown> {
     return request.clone().json().catch(() => null);
 }
 
+function userIdFrom(request: Request) {
+    const id = request.headers.get("x-user-id");
+    return users.some((user) => user.id === id) ? id : null;
+}
+
 export const handlers = [
     http.get(`${API}/cases`, async ({ request }) => {
         const injected = await injectFaults(request);
@@ -51,17 +56,20 @@ export const handlers = [
         if (!parsed.success) {
             return errorResponse(400, "validation_failed", "Invalid query parameters", toFields(parsed.error));
         }
-        const { page, page_size: pageSize, q, status: statuses, priority: priorities, sort } = parsed.data;
+        const { page, page_size: pageSize, q, status: statuses, priority: priorities, escalated, sort } = parsed.data;
         const { field, descending } = sort;
 
         const matches = getCases().filter(
             (item) =>
                 (statuses.length === 0 || statuses.includes(item.status)) &&
                 (priorities.length === 0 || priorities.includes(item.priority)) &&
+                (!escalated || item.escalation !== null) &&
                 (q === "" || [item.reference, item.title, item.customer.name].some((value) => value.toLowerCase().includes(q))),
         );
 
         const compare = (a: CaseDto, b: CaseDto) => {
+            const escalatedFirst = Number(b.escalation !== null) - Number(a.escalation !== null);
+            if (escalatedFirst) return escalatedFirst;
             const result =
                 field === "priority"
                     ? PRIORITY.indexOf(a.priority) - PRIORITY.indexOf(b.priority)
@@ -110,6 +118,7 @@ export const handlers = [
             customer: { ...customer },
             created_at: now,
             updated_at: now,
+            escalation: null,
         }));
         return HttpResponse.json(created, { status: 201 });
     }),
@@ -132,6 +141,53 @@ export const handlers = [
         }
 
         return HttpResponse.json(replaceCase({ ...existing, ...changes, updated_at: toIso(Date.now()) }));
+    }),
+
+    http.post<{ id: string }>(`${API}/cases/:id/escalation`, async ({ request, params }) => {
+        const injected = await injectFaults(request);
+        if (injected) return injected;
+
+        const existing = findCase(params.id);
+        if (!existing) return errorResponse(404, "not_found", "Case not found");
+
+        const parsed = escalationBodySchema.safeParse(await readJson(request));
+        if (!parsed.success) {
+            return errorResponse(400, "validation_failed", "Validation failed", toFields(parsed.error));
+        }
+
+        const userId = userIdFrom(request);
+        if (!userId) return errorResponse(400, "validation_failed", "Missing or unknown X-User-Id header");
+
+        if (existing.status === "closed") {
+            return errorResponse(409, "invalid_state", "Closed cases cannot be escalated");
+        }
+        if (existing.escalation) return errorResponse(409, "already_escalated", "The case is already escalated");
+
+        const now = toIso(Date.now());
+        return HttpResponse.json(
+            replaceCase({
+                ...existing,
+                escalation: { reason: parsed.data.reason, escalated_by: userId, escalated_at: now },
+                updated_at: now,
+            }),
+        );
+    }),
+
+    http.delete<{ id: string }>(`${API}/cases/:id/escalation`, async ({ request, params }) => {
+        const injected = await injectFaults(request);
+        if (injected) return injected;
+
+        const existing = findCase(params.id);
+        if (!existing) return errorResponse(404, "not_found", "Case not found");
+
+        const parsed = escalationBodySchema.safeParse(await readJson(request));
+        if (!parsed.success) {
+            return errorResponse(400, "validation_failed", "Validation failed", toFields(parsed.error));
+        }
+
+        if (!existing.escalation) return errorResponse(409, "not_escalated", "The case is not escalated");
+
+        return HttpResponse.json(replaceCase({ ...existing, escalation: null, updated_at: toIso(Date.now()) }));
     }),
 
     http.get(`${API}/users`, async ({ request }) => {

@@ -106,6 +106,10 @@ export function createSeedCases(): CaseDto[] {
             created_at: toIso(createdMs),
             updated_at: toIso(updatedMs),
             due_at: random() < 0.3 ? toIso(createdMs + (3 + Math.floor(random() * 12)) * DAY) : null,
+            escalation:
+                number % 100 === 0 && status !== "closed"
+                    ? { reason: "Client is at risk of leaving", escalated_by: "u-2", escalated_at: toIso(updatedMs) }
+                    : null,
         };
     });
 }

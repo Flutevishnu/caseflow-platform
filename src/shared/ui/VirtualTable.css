@@ -1,0 +1,45 @@
+.vt__scroll {
+    overflow: auto;
+    border: var(--border-width) solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+}
+
+.vt__head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-bg-canvas);
+    border-bottom: var(--border-width) solid var(--color-border-default);
+}
+
+.vt__body {
+    position: relative;
+}
+
+.vt__row {
+    display: grid;
+    align-items: center;
+}
+
+.vt__row--body {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    border-bottom: var(--border-width) solid var(--color-border-default);
+    box-sizing: border-box;
+}
+
+.vt__cell {
+    padding: 0 var(--space-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vt__empty {
+    padding: var(--space-6);
+    text-align: center;
+    color: var(--color-text-secondary);
+}

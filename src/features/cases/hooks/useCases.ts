@@ -1,26 +1,20 @@
-import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchCases } from "../api/casesApi";
-import type { CaseListParams, CaseListResult } from "../api/casesApi";
+import type { CaseListParams } from "../api/casesApi";
 
-type Result = { key: string; data?: CaseListResult; error?: string };
+export const casesKey = ["cases"] as const;
 
 export function useCases(params: CaseListParams) {
-    const key = JSON.stringify(params);
-    const [result, setResult] = useState<Result | null>(null);
-
-    useEffect(() => {
-        const controller = new AbortController();
-        fetchCases(JSON.parse(key) as CaseListParams, controller.signal)
-            .then((data) => setResult({ key, data }))
-            .catch((error: Error) => {
-                if (!controller.signal.aborted) setResult({ key, error: error.message });
-            });
-        return () => controller.abort();
-    }, [key]);
+    const query = useQuery({
+        queryKey: [...casesKey, params],
+        queryFn: ({ signal }) => fetchCases(params, signal),
+        placeholderData: keepPreviousData,
+    });
 
     return {
-        data: result?.data,
-        error: result?.key === key ? result.error : undefined,
-        loading: result?.key !== key,
+        data: query.data,
+        error: query.error?.message,
+        loading: query.isPending,
+        retry: () => void query.refetch(),
     };
 }
