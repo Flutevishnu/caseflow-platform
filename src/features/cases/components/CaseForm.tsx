@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
 import { Button, Select, TextField } from "innovations-ui-kit";
 import type { Customer } from "../api/casesApi";
 import type { Case } from "../model/case";
@@ -21,55 +24,57 @@ type CaseFormProps = {
     onSubmit: (values: CaseFormValues) => void;
 };
 
+const editSchema = z.object({
+    title: z.string().trim().min(5, "Enter at least 5 characters").max(120, "Enter at most 120 characters"),
+    description: z.string().max(4000, "Enter at most 4000 characters"),
+    priority: z.enum(PRIORITY),
+    category: z.enum(CATEGORY),
+    customerId: z.string(),
+});
+const createSchema = editSchema.extend({ customerId: z.string().min(1, "Choose a customer") });
+
 const toOptions = (values: readonly string[]) =>
     values.map((value) => ({ value, label: value.replace(/_/g, " ") }));
 
 export function CaseForm({ initial, submitLabel, pending, fieldErrors = {}, customers, onSubmit }: CaseFormProps) {
-    const [values, setValues] = useState(initial);
-    const set = <K extends keyof CaseFormValues>(key: K, value: CaseFormValues[K]) =>
-        setValues((previous) => ({ ...previous, [key]: value }));
+    const {
+        register,
+        handleSubmit,
+        setError,
+        formState: { errors },
+    } = useForm<CaseFormValues>({
+        resolver: zodResolver(customers ? createSchema : editSchema),
+        defaultValues: initial,
+    });
+
+    useEffect(() => {
+        for (const [field, message] of Object.entries(fieldErrors)) {
+            setError((field === "customer_id" ? "customerId" : field) as keyof CaseFormValues, { message });
+        }
+    }, [fieldErrors, setError]);
 
     return (
-        <form
-            aria-label={submitLabel}
-            onSubmit={(event) => {
-                event.preventDefault();
-                onSubmit(values);
-            }}
-        >
-            <TextField
-                label="Title"
-                value={values.title}
-                onChange={(e) => set("title", e.target.value)}
-                error={fieldErrors.title}
-            />
-            <TextField
-                label="Description"
-                value={values.description}
-                onChange={(e) => set("description", e.target.value)}
-                error={fieldErrors.description}
-            />
+        <form aria-label={submitLabel} onSubmit={handleSubmit(onSubmit)}>
+            <TextField label="Title" error={errors.title?.message} {...register("title")} />
+            <TextField label="Description" error={errors.description?.message} {...register("description")} />
             <Select
                 label="Priority"
                 options={toOptions(PRIORITY)}
-                value={values.priority}
-                onChange={(e) => set("priority", e.target.value as Case["priority"])}
-                error={fieldErrors.priority}
+                error={errors.priority?.message}
+                {...register("priority")}
             />
             <Select
                 label="Category"
                 options={toOptions(CATEGORY)}
-                value={values.category}
-                onChange={(e) => set("category", e.target.value as Case["category"])}
-                error={fieldErrors.category}
+                error={errors.category?.message}
+                {...register("category")}
             />
             {customers && (
                 <Select
                     label="Customer"
                     options={[{ value: "", label: "Choose a customer" }, ...customers.map((c) => ({ value: c.id, label: c.name }))]}
-                    value={values.customerId}
-                    onChange={(e) => set("customerId", e.target.value)}
-                    error={fieldErrors.customer_id}
+                    error={errors.customerId?.message}
+                    {...register("customerId")}
                 />
             )}
             <Button type="submit" loading={pending}>{submitLabel}</Button>

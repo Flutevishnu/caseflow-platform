@@ -1,9 +1,11 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
 import { Alert, Button, TextField } from "innovations-ui-kit";
 
-const MIN_LENGTH = 10;
-const MAX_LENGTH = 500;
+const reasonSchema = z.object({
+    reason: z.string().trim().min(10, "Enter at least 10 characters").max(500, "Enter at most 500 characters"),
+});
 
 type ReasonFormProps = {
     label: string;
@@ -14,27 +16,18 @@ type ReasonFormProps = {
 };
 
 export function ReasonForm({ label, submitLabel, pending, serverError, onSubmit }: ReasonFormProps) {
-    const [reason, setReason] = useState("");
-    const [error, setError] = useState<string>();
-
-    function handleSubmit(event: FormEvent) {
-        event.preventDefault();
-        const trimmed = reason.trim();
-        if (trimmed.length < MIN_LENGTH) {
-            setError(`Enter at least ${MIN_LENGTH} characters`);
-            return;
-        }
-        if (trimmed.length > MAX_LENGTH) {
-            setError(`Enter at most ${MAX_LENGTH} characters`);
-            return;
-        }
-        setError(undefined);
-        onSubmit(trimmed);
-    }
+    const {
+        register,
+        handleSubmit,
+        formState: { errors },
+    } = useForm<z.infer<typeof reasonSchema>>({
+        resolver: zodResolver(reasonSchema),
+        defaultValues: { reason: "" },
+    });
 
     return (
-        <form aria-label={submitLabel} onSubmit={handleSubmit}>
-            <TextField label={label} value={reason} onChange={(e) => setReason(e.target.value)} error={error} />
+        <form aria-label={submitLabel} onSubmit={handleSubmit(({ reason }) => onSubmit(reason))}>
+            <TextField label={label} error={errors.reason?.message} {...register("reason")} />
             <Button type="submit" loading={pending}>{submitLabel}</Button>
             {serverError && <Alert tone="danger" title="Could not save">{serverError}</Alert>}
         </form>
