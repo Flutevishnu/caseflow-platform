@@ -73,3 +73,4 @@ export default defineConfig([
 ])
 
 ```
+Hotfix 1.0.1: documented how to run the tests with `npm test`.
