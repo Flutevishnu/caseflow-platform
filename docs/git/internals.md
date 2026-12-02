@@ -92,3 +92,37 @@ The index (staging area) lists the files, with their blob hashes, that go into t
 ## How they connect
 
 `HEAD` → `refs/heads/main` → commit `955f014` → tree `5e23a18` → blobs and subtrees.
+
+## Rebase
+
+Practice repository `rebase-lab`, branch `feature/case-export`. Eight messy commits (`wip`, `fix`, `WIP tests`, `add header row`, `oops forgot test update`, `temp`, `remove temp file`, `docs`) were rewritten with `git rebase -i main`:
+
+```
+reword 29d2471 # wip
+fixup  c471ca4 # fix
+fixup  fccf06e # add header row
+reword b6342b1 # WIP tests
+fixup  54e5685 # oops forgot test update
+drop   08418db # temp
+drop   a7203b3 # remove temp file
+reword c7bbfe1 # docs
+```
+
+`add header row` was moved up so it is squashed into the export commit and not the test commit. `temp` and `remove temp file` cancel each other out, so both were dropped. The result is three conventional commits, and `node src/export.test.js` still passes.
+
+### Why `--force-with-lease`
+
+A rebase creates new commits with new hashes, so a normal `git push` is rejected. To show why `--force-with-lease` is safer than `--force`:
+
+1. In a second clone of `remote.git`, a teammate commit was pushed to `feature/case-export`.
+2. In `rebase-lab`, the last commit was amended and pushed again:
+
+```
+$ git commit --amend --no-edit
+$ git push --force-with-lease
+To C:/dev/innovationsLab/git-practice/remote.git
+ ! [rejected]        feature/case-export -> feature/case-export (stale info)
+error: failed to push some refs to 'C:/dev/innovationsLab/git-practice/remote.git'
+```
+
+The push was rejected because `origin/feature/case-export` in `rebase-lab` still pointed at the old commit, while the remote had moved on with the teammate's commit. `--force-with-lease` only overwrites the remote branch if it is still where we last saw it. A plain `--force` would have deleted the teammate's commit without any warning.
