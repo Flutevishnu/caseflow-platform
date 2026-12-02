@@ -73,4 +73,3 @@ export default defineConfig([
 ])
 
 ```
-Bug: This ia bug 
