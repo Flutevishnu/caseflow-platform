@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchCase } from "../api/casesApi";
+import { ApiError, fetchCase } from "../api/casesApi";
 
 export const caseKey = (id: string) => ["case", id] as const;
 
@@ -12,6 +12,7 @@ export function useCase(id: string) {
     return {
         data: query.data,
         error: query.error?.message,
+        notFound: query.error instanceof ApiError && query.error.status === 404,
         loading: query.isPending,
         retry: () => void query.refetch(),
     };

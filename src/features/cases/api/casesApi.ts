@@ -29,10 +29,12 @@ export type CaseListResult = {
 };
 
 export class ApiError extends Error {
+    status: number;
     fields: Record<string, string>;
 
-    constructor(message: string, fields: Record<string, string> = {}) {
+    constructor(message: string, status: number, fields: Record<string, string> = {}) {
         super(message);
+        this.status = status;
         this.fields = fields;
     }
 }
@@ -40,9 +42,13 @@ export class ApiError extends Error {
 async function readError(response: Response) {
     try {
         const body = await response.json();
-        return new ApiError(body?.error?.message ?? `Request failed with status ${response.status}`, body?.error?.fields);
+        return new ApiError(
+            body?.error?.message ?? `Request failed with status ${response.status}`,
+            response.status,
+            body?.error?.fields,
+        );
     } catch {
-        return new ApiError(`Request failed with status ${response.status}`);
+        return new ApiError(`Request failed with status ${response.status}`, response.status);
     }
 }
 

@@ -21,8 +21,7 @@ export const routes: RouteObject[] = [
                         path: "cases",
                         lazy: async () => ({
                             Component: (await import("@/features/cases/components/CaseListPage")).CaseListPage
-                    })
-                        
+                        })
                     },
                     { 
                         path: "cases/new",
