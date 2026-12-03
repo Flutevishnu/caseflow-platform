@@ -15,9 +15,19 @@ import { ReasonForm } from "./ReasonForm";
 export function CaseDetailPage() {
     const { id = "" } = useParams();
     const { user } = useCurrentUser();
-    const { data: current, error, loading, retry } = useCase(id);
+    const { data: current, error, notFound, loading, retry } = useCase(id);
     const { escalate, deEscalate } = useCaseEscalation(id);
     const update = useUpdateCase(id);
+
+    if (notFound) {
+        return (
+            <>
+                <Alert tone="danger" title="Case not found">No case exists with this ID.</Alert>
+                <Button onClick={() => window.location.href = "/cases"}>Go to cases</Button>
+            </>
+        
+        )
+    }
 
     if (error) {
         return (
