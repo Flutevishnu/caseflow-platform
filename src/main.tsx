@@ -8,7 +8,7 @@ const root = document.getElementById('root');
 
 if (import.meta.env.DEV) {
   const { worker } = await import('./mocks/browser');
-  await worker.start({ onUnhandledFrame: 'bypass' });
+  await worker.start({ onUnhandledFrame: 'bypass' }).catch(() => undefined);
 }
 
 createRoot(root!).render(
