@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync } from 'node:fs';
 import process from 'node:process';
 
 /**
@@ -12,7 +13,7 @@ import process from 'node:process';
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
-process.loadEnvFile(); 
+if (existsSync('.env')) process.loadEnvFile();
 const baseURL = process.env.BASE_URL ?? 'http://localhost:5173/';
 
 export default defineConfig({
