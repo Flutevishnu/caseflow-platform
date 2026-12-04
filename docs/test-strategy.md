@@ -34,6 +34,7 @@ The mock API does not enforce roles (see `docs/technical-debt.md`), so no level 
 ## What goes to E2E
 
 The six core workflows, each with at least one test:
+
 1. Create a case
 2. Validation errors
 3. Status change
@@ -54,3 +55,30 @@ And three network cases: HTTP 500 on save, a slow case list, and HTTP 404 on cas
 - Use role and label locators and web-first assertions.
 - No `waitForTimeout`. Wait for a visible state instead.
 - Reset the MSW database before every test, so tests do not depend on each other.
+
+## Debugging a failing E2E test
+
+### Example
+
+The expected text in `e2e/new-case.spec.ts` was changed on purpose from `Enter at least 5 characters` to `Enter at least 6 characters`.
+
+### Steps
+
+1. Run only that test and record a trace. A trace is only saved on a retry by default (`trace: 'on-first-retry'`), and retries are off locally, so ask for one:
+   ```
+    npx playwright test new-case --trace on -g "validation"
+   ```
+2. Read the error and the call log in the terminal:
+   ```
+    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+
+    Locator:  getByLabel('Title')
+    Expected: "Enter at least 6 characters"
+    Received: "Enter at least 5 characters"
+    Timeout:  5000ms
+   ```
+
+    The log shows the locator resolved to the Title input 14 times, and each time the value was `Enter at least 5 characters`. The element was found and the page was ready, so the locator is not the problem. The expected text is wrong.
+3. Open the HTML report at `http://localhost:9323`. Playwright serves it automatically when a test fails, and `npx playwright show-report` opens it again later. Click the failed test, then open the **trace** attachment to see the run step by step.
+4. In the trace, find the failed step. The actions list shows the click on **Create case** passing, then the `toHaveAccessibleDescription` assertion on the Title field failing. The DOM snapshot at that step shows the form with `aria-invalid="true"` on the input and the message `Enter at least 5 characters` below it. The page was in the right state, and only the assertion text differed.
+5. Fix the expected text back to `Enter at least 5 characters`, and run the whole suite again.
