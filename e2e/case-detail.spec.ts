@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test('shows case not found without retry for an unknown case', async ({ page }) => {
     await page.goto('/cases/awdj');

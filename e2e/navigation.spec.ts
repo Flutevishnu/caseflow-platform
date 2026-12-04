@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test('opens a case from the list and goes back with the nav', async ({ page }) => {
     await page.goto('/cases');

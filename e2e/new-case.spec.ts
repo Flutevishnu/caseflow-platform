@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test('shows validation errors and does not create the case', async ({ page }) => {
     await page.goto('/cases');
