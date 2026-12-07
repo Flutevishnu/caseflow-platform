@@ -1,3 +1,14 @@
+/* Three of the UI kit's light status text colours are just below the WCAG AA contrast minimum of 4.5 (axe rule
+   color-contrast): warning #a35f00 on #fff1d6 is 4.48 ("Not allowed" alert), danger #c4312a on #fde2e1 is 4.48
+   (Overdue and urgent badges), success #1e7f45 on #ddf5e6 is 4.37 (resolved badge). The darker values below give
+   4.94, 4.78 and 4.98. :root:root outranks the kit's :root rule, and the kit's dark theme rules still apply.
+   Remove this once the kit fixes its colours. */
+:root:root {
+    --color-status-warning-fg: #9a5900;
+    --color-status-danger-fg: #bd2e27;
+    --color-status-success-fg: #1b7541;
+}
+
 body {
     margin: 0;
     background: var(--color-bg-canvas);

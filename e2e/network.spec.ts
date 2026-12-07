@@ -1,11 +1,12 @@
 import { test, expect } from './fixtures';
+import { chooseRole } from './screens';
 
 test('rolls back and shows an error when saving fails with HTTP 500', async ({ page }) => {
     await page.goto('/cases?status=new');
     const href = await page.getByRole('link', { name: /^CF-/ }).first().getAttribute('href');
 
     await page.goto(`${href}?mock_fail=500`);
-    await page.getByLabel('Role').selectOption('agent');
+    await chooseRole(page, 'agent');
     await page.getByRole('button', { name: 'Mark in progress' }).click();
 
     await expect(page.getByRole('alert').filter({ hasText: 'Could not update the case' })).toBeVisible();

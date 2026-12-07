@@ -66,19 +66,35 @@ The expected text in `e2e/new-case.spec.ts` was changed on purpose from `Enter a
 
 1. Run only that test and record a trace. A trace is only saved on a retry by default (`trace: 'on-first-retry'`), and retries are off locally, so ask for one:
    ```
-    npx playwright test new-case --trace on -g "validation"
+     npx playwright test new-case --trace on -g "validation"
    ```
 2. Read the error and the call log in the terminal:
    ```
-    Error: expect(locator).toHaveAccessibleDescription(expected) failed
+     Error: expect(locator).toHaveAccessibleDescription(expected) failed
 
-    Locator:  getByLabel('Title')
-    Expected: "Enter at least 6 characters"
-    Received: "Enter at least 5 characters"
-    Timeout:  5000ms
+     Locator:  getByLabel('Title')
+     Expected: "Enter at least 6 characters"
+     Received: "Enter at least 5 characters"
+     Timeout:  5000ms
    ```
 
-    The log shows the locator resolved to the Title input 14 times, and each time the value was `Enter at least 5 characters`. The element was found and the page was ready, so the locator is not the problem. The expected text is wrong.
+     The log shows the locator resolved to the Title input 14 times, and each time the value was `Enter at least 5 characters`. The element was found and the page was ready, so the locator is not the problem. The expected text is wrong.
 3. Open the HTML report at `http://localhost:9323`. Playwright serves it automatically when a test fails, and `npx playwright show-report` opens it again later. Click the failed test, then open the **trace** attachment to see the run step by step.
 4. In the trace, find the failed step. The actions list shows the click on **Create case** passing, then the `toHaveAccessibleDescription` assertion on the Title field failing. The DOM snapshot at that step shows the form with `aria-invalid="true"` on the input and the message `Enter at least 5 characters` below it. The page was in the right state, and only the assertion text differed.
 5. Fix the expected text back to `Enter at least 5 characters`, and run the whole suite again.
+
+## Flaky tests
+
+Run the suite with 4 workers and repeat every test 3 times:
+
+```
+npm run test:e2e -- --workers=4 --repeat-each=3
+```
+
+Result: 435 passed (145 tests, 3 repeats each).
+
+### Earlier failure
+
+While scanning the admin pages with 8 workers, the test `case detail has no automatically detectable violations for an admin on a resolved case` failed once, in Firefox only: the **Close case** button was not found within 5 seconds.
+
+It could not be reproduced. It passed 3 times alone, and 5 times in Firefox at 8 workers (`npx playwright test accessibility --project=firefox --workers=8 --repeat-each=5 -g "resolved"`). The root cause is not proven. The likely cause is load: 8 browsers shared one dev server, and the page was slower than the 5 second assertion timeout.
