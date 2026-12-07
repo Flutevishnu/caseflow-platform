@@ -1,6 +1,8 @@
 import { test as base, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { chooseRole } from './screens';
 
-export const test = base.extend<{ resetDb: void }>({
+export const test = base.extend<{ resetDb: void, agentPage: Page }>({
   resetDb: [
     async ({ page }, use) => {
       await page.goto('/cases');
@@ -14,6 +16,11 @@ export const test = base.extend<{ resetDb: void }>({
     },
     { auto: true },
   ],
+  agentPage: async ({page}, use) => {
+    await page.goto('/cases');
+    await chooseRole(page, 'agent');
+    await use(page);
+  }
 });
 
 export { expect };

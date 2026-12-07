@@ -1,16 +1,15 @@
 import { test, expect } from './fixtures';
+import { openNewCaseForm } from './screens';
 
-test('shows validation errors and does not create the case', async ({ page }) => {
-    await page.goto('/cases');
-    await page.getByLabel('Role').selectOption('agent');
-    await page.getByRole('link', { name: 'New case' }).click();
+test('shows validation errors and does not create the case', async ({ agentPage }) => {
+    await openNewCaseForm(agentPage);
 
-    await page.getByLabel('Title').fill('abc');
-    await page.getByRole('button', { name: 'Create case' }).click();
+    await agentPage.getByLabel('Title').fill('abc');
+    await agentPage.getByRole('button', { name: 'Create case' }).click();
 
-    await expect(page.getByLabel('Title')).toHaveAccessibleDescription('Enter at least 5 characters');
-    await expect(page.getByLabel('Customer')).toHaveAccessibleDescription('Choose a customer');
-    await expect(page).toHaveURL(/\/cases\/new$/);
+    await expect(agentPage.getByLabel('Title')).toHaveAccessibleDescription('Enter at least 5 characters');
+    await expect(agentPage.getByLabel('Customer')).toHaveAccessibleDescription('Choose a customer');
+    await expect(agentPage).toHaveURL(/\/cases\/new$/);
 });
 
 
@@ -22,18 +21,16 @@ test('does not let a viewer create a case', async ({page}) =>{
     await expect(page.getByRole('button', { name: 'Create case' })).toHaveCount(0);
 })
 
-test('lets an agent create a case', async ({ page }) => {
-    await page.goto('/cases');
-    await page.getByLabel('Role').selectOption('agent');
-    await page.getByRole('link', { name: 'New case' }).click();
+test('lets an agent create a case', async ({ agentPage }) => {
+    await openNewCaseForm(agentPage);
   
-    await page.getByLabel('Title').fill('Testing the create');
-    await page.getByLabel('Description').fill('Teting testing testing testing');
-    await page.getByLabel('Customer').selectOption({ index: 1 });
-    await page.getByRole('button', { name: 'Create case' }).click();
+    await agentPage.getByLabel('Title').fill('Testing the create');
+    await agentPage.getByLabel('Description').fill('Teting testing testing testing');
+    await agentPage.getByLabel('Customer').selectOption({ index: 1 });
+    await agentPage.getByRole('button', { name: 'Create case' }).click();
   
-    await expect(page).toHaveURL(/\/cases\/c-\d+$/);
-    await expect(page.getByText('Testing the create')).toBeVisible();
+    await expect(agentPage).toHaveURL(/\/cases\/c-\d+$/);
+    await expect(agentPage.getByText('Testing the create')).toBeVisible();
   });
 
 

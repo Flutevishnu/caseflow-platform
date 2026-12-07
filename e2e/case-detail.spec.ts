@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { openFirstNewCase } from './screens';
 
 test('shows case not found without retry for an unknown case', async ({ page }) => {
     await page.goto('/cases/awdj');
@@ -9,28 +10,24 @@ test('shows case not found without retry for an unknown case', async ({ page }) 
 });
 
 
-test('lets an agent change the status of a case', async ({ page }) => {
-    await page.goto('/cases?status=new');
-    await page.getByLabel('Role').selectOption('agent');
-    await page.getByRole('link', { name: /^CF-/ }).first().click();
+test('lets an agent change the status of a case', async ({ agentPage }) => {
+    await openFirstNewCase(agentPage);
 
-    await page.getByRole('button', { name: 'Mark in progress' }).click();
+    await agentPage.getByRole('button', { name: 'Mark in progress' }).click();
 
-    await expect(page.getByRole('button', { name: 'Mark resolved' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Mark in progress' })).toHaveCount(0);
+    await expect(agentPage.getByRole('button', { name: 'Mark resolved' })).toBeVisible();
+    await expect(agentPage.getByRole('button', { name: 'Mark in progress' })).toHaveCount(0);
 });
 
 
-test('lets an agent edit the title of a case', async ({ page }) => {
-    await page.goto('/cases?status=new');
-    await page.getByLabel('Role').selectOption('agent');
-    await page.getByRole('link', { name: /^CF-/ }).first().click();
+test('lets an agent edit the title of a case', async ({ agentPage }) => {
+    await openFirstNewCase(agentPage);
 
-    await page.getByLabel('Title').fill('Edited title xyz');
-    await page.getByRole('button', { name: 'Save changes' }).click();
+    await agentPage.getByLabel('Title').fill('Edited title xyz');
+    await agentPage.getByRole('button', { name: 'Save changes' }).click();
 
-    await page.getByRole('link', { name: 'Cases', exact: true }).click();
-    await page.getByLabel('Search').fill('Edited title xyz');
+    await agentPage.getByRole('link', { name: 'Cases', exact: true }).click();
+    await agentPage.getByLabel('Search').fill('Edited title xyz');
 
-    await expect(page.getByRole('row').nth(1)).toBeVisible();
+    await expect(agentPage.getByRole('row').nth(1)).toBeVisible();
 });
