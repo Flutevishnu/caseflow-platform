@@ -16,10 +16,10 @@ export const test = base.extend<{ resetDb: void, agentPage: Page }>({
     },
     { auto: true },
   ],
-  agentPage: async ({page}, use) => {
+  agentPage: async ({page}, provide) => {
     await page.goto('/cases');
     await chooseRole(page, 'agent');
-    await use(page);
+    await provide(page);
   }
 });
 
