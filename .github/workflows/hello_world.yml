@@ -1,0 +1,33 @@
+name: hello-world
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  hello-world:
+    name: Hello World Job 
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix: 
+        node-version: ['20', '22']
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Say Hello
+        run: echo "Hello World from ${{ matrix.os }} with Node ${{ matrix.node-version }}"
+
+      - name: Write a file
+        run: node -v > version.txt
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: hello-${{ matrix.os }}-node-${{ matrix.node-version }}
+          path: version.txt
+      
