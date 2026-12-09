@@ -2,7 +2,6 @@ name: hello-world
 
 on:
   workflow_dispatch:
-  push:
 
 jobs:
   hello-world:
