@@ -45,9 +45,3 @@ flowchart LR
 | --- | --- | --- |
 | Preview | One per pull request, removed when the PR closes | None |
 | Production | The live site | Required reviewer on the GitHub environment |
-
-## Rules
-
-- Build once. The `dist` artifact that passed the checks is the one that is deployed, and the one that is redeployed for a rollback.
-- A failing gate stops every stage after it.
-- `main` only changes through a pull request with the required check passing.

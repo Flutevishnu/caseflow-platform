@@ -6,9 +6,12 @@ import "innovations-ui-kit/style.css";
 
 const root = document.getElementById('root');
 
-if (import.meta.env.DEV) {
+if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_MOCKS === 'true') {
   const { worker } = await import('./mocks/browser');
-  await worker.start({ onUnhandledFrame: 'bypass' }).catch(() => undefined);
+  await worker.start({ 
+    onUnhandledFrame: 'bypass',
+    serviceWorker: {url: `${import.meta.env.BASE_URL}mockServiceWorker.js` }
+   }).catch(() => undefined);
 }
 
 createRoot(root!).render(

@@ -23,7 +23,7 @@ export function CaseDetailPage() {
         return (
             <>
                 <Alert tone="danger" title="Case not found">No case exists with this ID.</Alert>
-                <Button onClick={() => window.location.href = "/cases"}>Go to cases</Button>
+                <Button onClick={() => window.location.href = `${import.meta.env.BASE_URL}cases`}>Go to cases</Button>
             </>
         
         )

@@ -1,0 +1,76 @@
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Clean install
+        run: npm ci
+
+      - name: Build with the preview base path
+        run: npm run build -- --base=/pr-${{ github.event.number }}/
+        env:
+          VITE_ENABLE_MOCKS: 'true'
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PREVIEW_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Upload the preview to S3
+        run: aws s3 sync dist s3://${{ vars.PREVIEW_BUCKET }}/pr-${{ github.event.number }}/ --delete
+
+      - name: Comment the preview URL on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+          PREVIEW_DOMAIN: ${{ vars.PREVIEW_DOMAIN }}
+          PREVIEW_BUCKET: ${{ vars.PREVIEW_BUCKET }}
+        run: |
+          if [ -n "$PREVIEW_DOMAIN" ]; then
+            body="Preview: https://$PREVIEW_DOMAIN/pr-$PR_NUMBER/"
+          else
+            body="Preview uploaded to s3://$PREVIEW_BUCKET/pr-$PR_NUMBER/ (no CloudFront address configured yet)."
+          fi
+          gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body "$body"
+
+  cleanup:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PREVIEW_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Delete the preview from S3
+        run: aws s3 rm s3://${{ vars.PREVIEW_BUCKET }}/pr-${{ github.event.number }}/ --recursive
