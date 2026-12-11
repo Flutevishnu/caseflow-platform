@@ -45,3 +45,20 @@ flowchart LR
 | --- | --- | --- |
 | Preview | One per pull request, removed when the PR closes | None |
 | Production | The live site | Required reviewer on the GitHub environment |
+
+## Rollback
+
+Two ways to roll back a bad release. Use the first to restore the site, then the second so `main` no longer contains the bad change.
+
+1. **Redeploy a known-good build (fast).** In the Actions tab, open the last good **Deploy** run and click **Re-run all jobs**. It downloads the `dist` artifact from that older CI run, so nothing is rebuilt. Approve the `production` deployment. Artifacts are kept for 90 days.
+2. **Revert the commit (permanent).** Create a branch from `main`, run `git revert <bad commit>`, keep the default message, and open a pull request. After the merge, CI and Deploy run again and the site is built from the fixed `main`.
+
+If only the first is done, the next merge to `main` builds from the bad code and ships the problem again.
+
+## Rollback drill
+
+A deliberately bad release was shipped, found, and rolled back.
+
+**The bad release.** The `build` step in `ci.yml` was changed to `VITE_ENABLE_MOCKS: 'false'` (PR #15, commit `34c469e`). Production has no backend except the mock API, so the deployed build had no data. CI stayed green because the unit tests and Playwright (which uses the dev server) do not use that build. The pull request preview also worked, because `preview.yml` builds with its own `VITE_ENABLE_MOCKS: 'true'`.
+
+**What was seen.** The live site showed "Could not load cases: Unexpected token '<', "<!doctype "... is not valid JSON". The request for `/api/cases` found no file in S3, and the CloudFront error page rule turned that into `index.html` with status 200, which the app could not parse as JSON. The Deploy run itself was green, since uploading a wrong build is not an error.
