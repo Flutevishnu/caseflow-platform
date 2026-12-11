@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 
 test.describe('Case List Page', () => {
-    test('shows the case list', async({page}) => {
+    test('shows the case list', { tag: '@smoke'}, async({page}) => {
         await page.goto('/cases');  
     
         await expect(page.getByRole('heading', {name: 'Cases'})).toBeVisible();

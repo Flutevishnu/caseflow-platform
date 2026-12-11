@@ -3,7 +3,7 @@ import { openFirstNewCase } from './screens';
 
 
 test.describe("Case Detail Page", () => {
-    test('shows case not found without retry for an unknown case', async ({ page }) => {
+    test('shows case not found without retry for an unknown case', { tag: '@smoke' },  async ({ page }) => {
         await page.goto('/cases/awdj');
     
         await expect(page.getByRole('alert')).toContainText('Case not found');
