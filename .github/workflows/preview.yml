@@ -45,6 +45,9 @@ jobs:
       - name: Upload the preview to S3
         run: aws s3 sync dist s3://${{ vars.PREVIEW_BUCKET }}/pr-${{ github.event.number }}/ --delete
 
+      - name: Clear the cloudFront cache for this preview 
+        run: aws cloudfront create-invalidation --distribution-id ${{ vars.PREVIEW_DISTRIBUTION_ID }} --paths "/pr-${{ github.event.number }}/*"
+
       - name: Comment the preview URL on the PR
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,3 +77,7 @@ jobs:
 
       - name: Delete the preview from S3
         run: aws s3 rm s3://${{ vars.PREVIEW_BUCKET }}/pr-${{ github.event.number }}/ --recursive
+
+      - name: Clear the cloudFront cache for this preview 
+        run: aws cloudfront create-invalidation --distribution-id ${{ vars.PREVIEW_DISTRIBUTION_ID }} --paths "/pr-${{ github.event.number }}/*"
+      
