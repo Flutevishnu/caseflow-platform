@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 
-test('opens a case from the list and goes back with the nav', async ({ page }) => {
+test('opens a case from the list and goes back with the nav', { tag: '@smoke' },  async ({ page }) => {
     await page.goto('/cases');
     await page.getByRole('link', { name: /^CF-/ }).first().click();
 
