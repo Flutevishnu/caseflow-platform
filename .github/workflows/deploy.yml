@@ -75,7 +75,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       
       - name: Smoke tests against the live site
-        run: npx playwright test --grep @smoke 
+        run: npx playwright test --grep @smoke --project=chromium
         env:
           BASE_URL: ${{ needs.deploy.outputs.url }}
       
